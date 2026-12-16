@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hevy · Next Session Coach</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0f1115;color:#eef1f6}
+header{padding:28px 20px 8px;max-width:1080px;margin:auto}h1{margin:0;font-size:30px}h1 span{color:#3ddc84}
+.sub{color:#9aa4b2;margin-top:6px}main{max-width:1080px;margin:auto;padding:16px 20px 40px;display:grid;grid-template-columns:340px 1fr;gap:16px}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:#171b22;border:1px solid #262d38;border-radius:16px;padding:18px}
+.card h2{margin:0 0 14px;font-size:17px}label{display:block;font-size:13px;color:#9aa4b2;margin:14px 0 6px}
+input[type=range]{width:100%}select{width:100%;padding:10px;border-radius:10px;background:#0f1115;color:#fff;border:1px solid #333c4a}
+.val{color:#3ddc84;font-weight:700}button{cursor:pointer;border:0;border-radius:12px;padding:12px 16px;font-weight:700}
+.primary{width:100%;background:#3ddc84;color:#062b18;margin-top:18px;font-size:16px}
+.ghost{background:#232a35;color:#eef1f6;padding:8px 12px;font-size:13px}
+.hist{display:grid;gap:10px}.row{display:flex;justify-content:space-between;gap:10px;background:#10141a;border:1px solid #232a35;border-radius:12px;padding:11px 12px}
+.row b{font-size:14px}.row small{color:#9aa4b2;display:block;margin-top:2px}.tag{font-size:12px;color:#062b18;background:#3ddc84;border-radius:999px;padding:3px 8px;height:fit-content;white-space:nowrap}
+.tag.warn{background:#ffb020}.tag.bad{background:#ff6b6b;color:#fff}
+.plan{display:grid;gap:12px}.ex{background:#10141a;border:1px solid #232a35;border-radius:14px;padding:14px}
+.ex h3{margin:0 0 4px;font-size:16px}.ex p{margin:4px 0;color:#c7cedb;font-size:14px;line-height:1.55}.ex .why{color:#8fa0b5;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}@media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:#10141a;border:1px solid #232a35;border-radius:14px;padding:12px}.kpi b{font-size:20px;display:block}.kpi span{font-size:12px;color:#9aa4b2}
+.bars{display:flex;align-items:end;gap:8px;height:90px;margin-top:8px}.bar{flex:1;background:linear-gradient(#3ddc84,#1d7a4a);border-radius:8px 8px 0 0;min-height:8px;position:relative}
+.bar i{position:absolute;left:50%;transform:translateX(-50%);bottom:-20px;font-style:normal;font-size:11px;color:#9aa4b2;white-space:nowrap}
+.msg{background:#10141a;border:1px solid #232a35;border-radius:12px;padding:12px;margin-bottom:10px;line-height:1.6;font-size:14px}
+.msg button{float:right;margin-left:10px}.note{color:#8fa0b5;font-size:12px;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3ddc84;color:#062b18;padding:10px 16px;border-radius:999px;font-weight:700;display:none}
+</style></head><body>
+<header><h1>Hevy <span>Next Session Coach</span></h1>
+<p class="sub">根据上次训练、睡眠与酸痛，生成下一次训练计划和提醒话术。演示版 · 默认 mock 数据；点「连接 Hevy」授权后载入你的真实最近训练。</p>
+<video src="hero.mp4" autoplay muted loop playsinline style="width:100%;max-height:300px;object-fit:cover;border-radius:16px;margin-top:14px"></video></header>
+<main>
+<section class="card"><h2>今天状态</h2>
+<label>训练目标</label><select id="goal"><option value="strength">力量提升</option><option value="muscle">增肌</option><option value="return">断练回归</option></select>
+<label>昨晚睡眠 <span class="val" id="sleepV">7.5 小时</span></label><input type="range" id="sleep" min="4" max="10" step="0.5" value="7.5">
+<label>肌肉酸痛（0 不酸 – 10 很酸）<span class="val" id="soreV">3</span></label><input type="range" id="sore" min="0" max="10" step="1" value="3">
+<label>距上次训练 <span class="val" id="gapV">2 天</span></label><input type="range" id="gap" min="0" max="21" step="1" value="2">
+<label>可用时间</label><select id="mins"><option>45</option><option selected>60</option><option>90</option></select>
+<button class="primary" id="gen">生成下次训练</button>
+<button class="ghost" id="connect" style="width:100%;margin-top:10px;padding:12px">连接 Hevy（只读授权）</button>
+<p class="note" id="connStatus"></p>
+<p class="note">规则：上次 RPE≤7 且状态好 → +2.5kg；RPE 8 → 保持重量多做 1 次；睡眠&lt;6h、酸痛≥7 或断练≥10 天 → 降载 10% 并减一组。</p>
+<h2 style="margin-top:22px">最近训练（mock）</h2><div class="hist" id="hist"></div>
+<h2 style="margin-top:26px">近 6 次训练量</h2><div class="bars" id="bars"></div><div style="height:22px"></div>
+</section>
+<section>
+<div class="card"><h2 id="planTitle">下次训练计划</h2><div class="kpis" id="kpis"></div><div class="plan" id="plan"></div></div>
+<div class="card" style="margin-top:16px"><h2>提醒话术（点复制）</h2><div id="msgs"></div>
+<p class="note">话术按状态自动匹配：断练回归 / 卧推加码 / 怕练腿降阶 / 睡眠不足放轻。正式版可接 Hevy 训练记录与推送。</p></div>
+</section></main><div id="toast">已复制</div>
+<script>
+let HISTORY=[
+ {name:"杠铃卧推",kg:80,reps:5,sets:4,rpe:7,last:"2 天前",vol:1600},
+ {name:"杠铃深蹲",kg:100,reps:5,sets:4,rpe:8,last:"4 天前",vol:2000},
+ {name:"硬拉",kg:140,reps:3,sets:3,rpe:8,last:"6 天前",vol:1260},
+ {name:"杠铃划船",kg:60,reps:8,sets:4,rpe:7,last:"2 天前",vol:1920},
+ {name:"站姿推举",kg:42.5,reps:6,sets:3,rpe:9,last:"4 天前",vol:765},
+ {name:"高位下拉",kg:55,reps:10,sets:3,rpe:7,last:"6 天前",vol:1650}];
+const WEEK=[5200,6100,5800,6600,6200,7150];
+const $=id=>document.getElementById(id);
+function readiness(sleep,sore,gap){let s=100-Math.max(0,7.5-sleep)*10-sore*4-Math.max(0,gap-3)*2;return Math.max(20,Math.min(100,Math.round(s)))}
+function prescribe(ex,st){
+ const deload=st.sleep<6||st.sore>=7||st.gap>=10||st.goal==="return";
+ let kg=ex.kg,sets=ex.sets,reps=ex.reps,why="";
+ if(deload){kg=Math.round(ex.kg*0.9/2.5)*2.5;sets=Math.max(2,sets-1);why="状态/间隔触发降载：先找回动作质量，不硬顶。"}
+ else if(ex.rpe<=7){kg=ex.kg+2.5;why="上次 RPE "+ex.rpe+" 还有余力，小步加码 +2.5kg。"}
+ else if(ex.rpe===8){reps=ex.reps+1;why="上次 RPE 8 刚好：重量不变，目标多做 1 次。"}
+ else{kg=Math.round(ex.kg*0.95/2.5)*2.5;why="上次 RPE "+ex.rpe+" 偏顶：略降重量把次数做扎实。"}
+ if(st.goal==="muscle"&&!deload){reps+=2;sets+=1;why+=" 增肌目标：加次数与一组。"}
+ return {...ex,kg,sets,reps,why,rest:ex.kg>=80?"3 分钟":"90 秒",vol:kg*reps*sets};
+}
+function messages(st,plan){
+ const bench=plan[0];
+ if(st.gap>=7||st.goal==="return")return["好久没练没关系，今天只做降载版，动作顺了就是赢。","断练回归第一练：重量放轻、组数减一，练完不酸到走不动路。"];
+ if(st.sleep<6)return["昨晚睡得少，今天放轻 10%，把训练当活动身体，不冲重量。","睡眠不足不硬顶：完成计划就是满分，早点睡比多加 2.5kg 重要。"];
+ if(st.sore>=7)return["酸痛还没退，今天降阶练：避开最酸的部位，练完拉伸 5 分钟。","怕练腿就先降阶：深蹲换高脚杯深蹲，重量减半，照样有效。"];
+ return["卧推上次还有余力，今天 "+bench.kg+"kg 加码，最后一组留 1 次余力。","状态不错，按计划推进；热身组别省，第一组正式组先试探手感。"];
+}
+function render(){
+ const st={goal:$("goal").value,sleep:+$("sleep").value,sore:+$("sore").value,gap:+$("gap").value,mins:+$("mins").value};
+ $("sleepV").textContent=st.sleep+" 小时";$("soreV").textContent=st.sore;$("gapV").textContent=st.gap+" 天";
+ const count=st.mins<=45?4:st.mins>=90?6:5;
+ const plan=HISTORY.slice(0,count).map(e=>prescribe(e,st));
+ const vol=plan.reduce((a,e)=>a+e.vol,0),score=readiness(st.sleep,st.sore,st.gap);
+ $("planTitle").textContent="下次训练计划 · "+(st.goal==="muscle"?"增肌":st.goal==="return"?"断练回归":"力量提升");
+ $("kpis").innerHTML=[["准备度",score+" / 100"],["预计时长",st.mins+" 分钟"],["动作数",count+" 个"],["总训练量",Math.round(vol).toLocaleString()+" kg"]]
+  .map(x=>`<div class="kpi"><b>${x[1]}</b><span>${x[0]}</span></div>`).join("");
+ $("plan").innerHTML=plan.map((e,i)=>`<div class="ex"><h3>${i+1}. ${e.name}</h3>
+  <p><b>${e.kg} kg × ${e.reps} 次 × ${e.sets} 组</b> · 组间休息 ${e.rest}</p>
+  <p>热身：空杆/轻重量 2 组递增到正式重量。</p><p class="why">${e.why}</p></div>`).join("");
+ $("msgs").innerHTML=messages(st,plan).map(m=>`<div class="msg"><button class="ghost" onclick="copyMsg(this)">复制</button>${m}</div>`).join("");
+}
+function copyMsg(btn){const t=btn.parentElement.textContent.replace("复制","").trim();
+ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).finally(()=>{$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",1400)})}
+try{const real=JSON.parse(localStorage.getItem("hevy_history")||"[]");
+ if(real.length){HISTORY=real;$("connStatus").textContent="已连接 Hevy"+(localStorage.getItem("hevy_username")?"（"+localStorage.getItem("hevy_username")+"）":"")+"，使用真实训练记录。";}}catch(e){}
+$("hist").innerHTML=HISTORY.map(e=>`<div class="row"><div><b>${e.name}</b><small>${e.kg}kg × ${e.reps} × ${e.sets} 组 · ${e.last}</small></div>
+ <span class="tag ${e.rpe>=9?"bad":e.rpe===8?"warn":""}">RPE ${e.rpe}</span></div>`).join("");
+const mx=Math.max(...WEEK);
+$("bars").innerHTML=WEEK.map((v,i)=>`<div class="bar" style="height:${v/mx*100}%" title="${v}kg"><i>第${i+1}次</i></div>`).join("");
+$("connect").addEventListener("click",()=>{
+ const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
+ sessionStorage.setItem("hevy_state",state);
+ const u=new URL("https://hevy.com/oauth/authorize");
+ u.searchParams.set("client_id","a41d1a44701fa5f9ea162333e1309b29");
+ u.searchParams.set("redirect_uri","https://jamorantai.github.io/hevy-next-session-coach/callback");
+ u.searchParams.set("state",state);
+ location.href=u.toString();});
+["goal","sleep","sore","gap","mins"].forEach(id=>$(id).addEventListener("input",render));
+$("gen").addEventListener("click",render);render();
+if(typeof module!=="undefined")module.exports={prescribe,readiness,messages,HISTORY};
+</script></body></html>

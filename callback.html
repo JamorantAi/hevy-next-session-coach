@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hevy 授权回调 · Next Session Coach</title>
+<style>body{font-family:system-ui;background:#0f1115;color:#eef1f6;padding:40px 20px;max-width:640px;margin:auto}
+a{color:#3ddc84}</style></head><body>
+<h2>连接 Hevy</h2><p id="msg">处理授权中…</p><p><a href="./">返回 Next Session Coach</a></p>
+<script>
+// Token exchange must run server-side (client_secret never in browser).
+// Set this to the deployed token-exchange worker URL before publishing.
+const TOKEN_ENDPOINT = ""; // e.g. "https://hevy-token.<account>.workers.dev/exchange"
+const q = new URLSearchParams(location.search);
+const msg = document.getElementById("msg");
+(async () => {
+  if (q.get("error")) { msg.textContent = "授权被取消（" + q.get("error") + "），可返回重试。"; return; }
+  const code = q.get("code"), state = q.get("state");
+  if (!code) { msg.textContent = "没有收到授权 code，请从首页重新连接。"; return; }
+  if (state !== sessionStorage.getItem("hevy_state")) { msg.textContent = "state 校验失败，请从首页重新连接。"; return; }
+  if (!TOKEN_ENDPOINT) { msg.textContent = "授权 code 已收到，但 token 交换服务尚未部署（见 README）。code 10 分钟内有效，部署后需重新授权。"; return; }
+  try {
+    const r = await fetch(TOKEN_ENDPOINT, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code }) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || r.status);
+    localStorage.setItem("hevy_history", JSON.stringify(data.history || []));
+    localStorage.setItem("hevy_username", data.username || "");
+    msg.textContent = "连接成功" + (data.username ? "（" + data.username + "）" : "") + "，已载入 " + (data.history || []).length + " 个动作的最近记录。返回首页查看计划。";
+  } catch (e) { msg.textContent = "换取数据失败：" + e.message + "。请重新授权（code 只能用一次）。"; }
+})();
+</script></body></html>
