@@ -1,0 +1,5 @@
+name = "hevy-token"
+main = "token-exchange.mjs"
+compatibility_date = "2026-12-16"
+[vars]
+HEVY_CLIENT_ID = "a41d1a44701fa5f9ea162333e1309b29"
