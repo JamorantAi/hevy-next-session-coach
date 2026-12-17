@@ -39,7 +39,7 @@ input[type=range]{width:100%}select{width:100%;padding:10px;border-radius:10px;b
 <button class="ghost" id="connect" style="width:100%;margin-top:10px;padding:12px">连接 Hevy（只读授权）</button>
 <p class="note" id="connStatus"></p>
 <p class="note">规则：上次 RPE≤7 且状态好 → +2.5kg；RPE 8 → 保持重量多做 1 次；睡眠&lt;6h、酸痛≥7 或断练≥10 天 → 降载 10% 并减一组。</p>
-<h2 style="margin-top:22px">最近训练（mock）</h2><div class="hist" id="hist"></div>
+<h2 style="margin-top:22px" id="histTitle">最近训练（mock）</h2><div class="hist" id="hist"></div>
 <h2 style="margin-top:26px">近 6 次训练量</h2><div class="bars" id="bars"></div><div style="height:22px"></div>
 </section>
 <section>
@@ -70,6 +70,7 @@ function prescribe(ex,st){
 }
 function messages(st,plan){
  const bench=plan[0];
+ if(!bench)return["已连接 Hevy，还没有训练记录：先记一次真实训练，下次计划会自动按你的数据生成。","第一练不用重，动作做标准、记下来，就是很好的开始。"];
  if(st.gap>=7||st.goal==="return")return["好久没练没关系，今天只做降载版，动作顺了就是赢。","断练回归第一练：重量放轻、组数减一，练完不酸到走不动路。"];
  if(st.sleep<6)return["昨晚睡得少，今天放轻 10%，把训练当活动身体，不冲重量。","睡眠不足不硬顶：完成计划就是满分，早点睡比多加 2.5kg 重要。"];
  if(st.sore>=7)return["酸痛还没退，今天降阶练：避开最酸的部位，练完拉伸 5 分钟。","怕练腿就先降阶：深蹲换高脚杯深蹲，重量减半，照样有效。"];
@@ -82,18 +83,24 @@ function render(){
  const plan=HISTORY.slice(0,count).map(e=>prescribe(e,st));
  const vol=plan.reduce((a,e)=>a+e.vol,0),score=readiness(st.sleep,st.sore,st.gap);
  $("planTitle").textContent="下次训练计划 · "+(st.goal==="muscle"?"增肌":st.goal==="return"?"断练回归":"力量提升");
- $("kpis").innerHTML=[["准备度",score+" / 100"],["预计时长",st.mins+" 分钟"],["动作数",count+" 个"],["总训练量",Math.round(vol).toLocaleString()+" kg"]]
+ $("kpis").innerHTML=[["准备度",score+" / 100"],["预计时长",st.mins+" 分钟"],["动作数",plan.length+" 个"],["总训练量",Math.round(vol).toLocaleString()+" kg"]]
   .map(x=>`<div class="kpi"><b>${x[1]}</b><span>${x[0]}</span></div>`).join("");
- $("plan").innerHTML=plan.map((e,i)=>`<div class="ex"><h3>${i+1}. ${e.name}</h3>
+ $("plan").innerHTML=plan.length?plan.map((e,i)=>`<div class="ex"><h3>${i+1}. ${e.name}</h3>
   <p><b>${e.kg} kg × ${e.reps} 次 × ${e.sets} 组</b> · 组间休息 ${e.rest}</p>
-  <p>热身：空杆/轻重量 2 组递增到正式重量。</p><p class="why">${e.why}</p></div>`).join("");
+  <p>热身：空杆/轻重量 2 组递增到正式重量。</p><p class="why">${e.why}</p></div>`).join("")
+  :`<div class="ex"><h3>暂无可生成的计划</h3><p>已连接 Hevy 但还没有训练记录，先记一次真实训练再回来。</p></div>`;
  $("msgs").innerHTML=messages(st,plan).map(m=>`<div class="msg"><button class="ghost" onclick="copyMsg(this)">复制</button>${m}</div>`).join("");
 }
 function copyMsg(btn){const t=btn.parentElement.textContent.replace("复制","").trim();
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).finally(()=>{$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",1400)})}
+let connected=false;
 try{const real=JSON.parse(localStorage.getItem("hevy_history")||"[]");
- if(real.length){HISTORY=real;$("connStatus").textContent="已连接 Hevy"+(localStorage.getItem("hevy_username")?"（"+localStorage.getItem("hevy_username")+"）":"")+"，使用真实训练记录。";}}catch(e){}
-$("hist").innerHTML=HISTORY.map(e=>`<div class="row"><div><b>${e.name}</b><small>${e.kg}kg × ${e.reps} × ${e.sets} 组 · ${e.last}</small></div>
+ const uname=localStorage.getItem("hevy_username");
+ if(uname){connected=true;HISTORY=real;$("histTitle").textContent="最近训练（Hevy 真实记录）";
+  $("connStatus").textContent="已连接 Hevy（"+uname+"），"+(real.length?"使用真实训练记录。":"暂无训练记录，先在 Hevy 记一次训练再回来刷新。");}}catch(e){}
+$("hist").innerHTML=(connected&&!HISTORY.length)
+ ?`<div class="row"><div><b>暂无训练记录</b><small>已连接 Hevy，记一次真实训练后重新连接即可载入。</small></div></div>`
+ :HISTORY.map(e=>`<div class="row"><div><b>${e.name}</b><small>${e.kg}kg × ${e.reps} × ${e.sets} 组 · ${e.last}</small></div>
  <span class="tag ${e.rpe>=9?"bad":e.rpe===8?"warn":""}">RPE ${e.rpe}</span></div>`).join("");
 const mx=Math.max(...WEEK);
 $("bars").innerHTML=WEEK.map((v,i)=>`<div class="bar" style="height:${v/mx*100}%" title="${v}kg"><i>第${i+1}次</i></div>`).join("");
