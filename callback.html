@@ -6,8 +6,8 @@ a{color:#3ddc84}</style></head><body>
 <h2>连接 Hevy</h2><p id="msg">处理授权中…</p><p><a href="./">返回 Next Session Coach</a></p>
 <script>
 // Token exchange must run server-side (client_secret never in browser).
-// Set this to the deployed token-exchange worker URL before publishing.
-const TOKEN_ENDPOINT = ""; // e.g. "https://hevy-token.<account>.workers.dev/exchange"
+// Deployed 2026-12-17: Cloudflare Worker (GET returns POST only, verified live).
+const TOKEN_ENDPOINT = "https://hevy-token-exchange.aihjmaixj.workers.dev/";
 const q = new URLSearchParams(location.search);
 const msg = document.getElementById("msg");
 (async () => {

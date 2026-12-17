@@ -49,7 +49,8 @@ from "what I did" to "what I do next" without asking users to re-enter data.
 
 ## Links
 - Live demo: https://jamorantai.github.io/hevy-next-session-coach/ (verified live 2026-12-16, HTTP 200; /callback reachable)
-- Demo video: TODO (≤3 min: connect Hevy → real history loads → plan adapts to readiness)
+- Demo video: https://youtu.be/_F4RJ6mD1Jg (72s, public, verified playable 2026-12-17; feature walkthrough — ideally re-record with real connected history after Worker deployment)
+- Token-exchange Worker: https://hevy-token-exchange.aihjmaixj.workers.dev/ (deployed 2026-12-17, GET verified 405 POST only; CLIENT_ID var being set, CLIENT_SECRET pending owner Rotate into Worker env, real-workout verification pending)
 - Repository: https://github.com/JamorantAi/hevy-next-session-coach (public, verified 2026-12-16)
 
 ## Testing notes

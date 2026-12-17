@@ -4,14 +4,16 @@
 截止：北京时间 2027-01-17 15:59（Hevy Labs，€11,000）。
 红线：client_secret 只存 Worker 环境变量，绝不进代码/仓库/聊天；不绑卡。
 
-## 现状核对（2026-12-16）
+## 现状核对（2026-12-17 更新）
 - OAuth 应用「Next Session Coach」已建（Development，只读 scopes，可连 10 账号）。
 - Redirect URI 已注册：`https://jamorantai.github.io/hevy-next-session-coach/callback`
 - client_id 已写在 index.html 授权跳转中（公开标识，非 secret）。
 - client_secret 创建时只显示一次、未保存 → 部署前必须 Rotate。
 - 账号目前 0 次训练；接通后需先记一次真实训练。
-- callback.html 的 `TOKEN_ENDPOINT` 目前为空，部署 Worker 后填入。
-- 仓库 https://github.com/JamorantAi/hevy-next-session-coach 与 Pages https://jamorantai.github.io/hevy-next-session-coach/ 已于2026-12-16上线实测200，/callback可达；剩余：部署Worker、Rotate secret存环境变量、回填TOKEN_ENDPOINT、记一次真实训练验证、录演示视频、正式提交。
+- Worker 已部署：`https://hevy-token-exchange.aihjmaixj.workers.dev/`（2026-12-17 实测 GET 返回 405 POST only，CORS 限定 jamorantai.github.io）。
+- callback.html 的 `TOKEN_ENDPOINT` 已填入上述 Worker 地址，待同步 GitHub/Pages 生效。
+- HEVY_CLIENT_ID 变量设置中；HEVY_CLIENT_SECRET 待用户亲自在 Hevy 开发者站 Rotate 后直接填入 Worker 环境变量（不经聊天/代码/仓库）。
+- 仓库 https://github.com/JamorantAi/hevy-next-session-coach 与 Pages https://jamorantai.github.io/hevy-next-session-coach/ 已于2026-12-16上线实测200，/callback可达；演示视频已上传 https://youtu.be/_F4RJ6mD1Jg ；剩余：同步 callback 到 GitHub、用户亲自 Rotate secret 填入 Worker、记一次真实训练端到端验证、Typeform 正式提交。
 
 ## 1. GitHub Pages（前端）
 1. 建公开仓库 `JamorantAi/hevy-next-session-coach`。
